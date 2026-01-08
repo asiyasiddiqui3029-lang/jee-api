@@ -1,23 +1,31 @@
-{\rtf1\ansi\ansicpg1252\cocoartf2865
-\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
-{\colortbl;\red255\green255\blue255;}
-{\*\expandedcolortbl;;}
-\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
-\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+const express = require("express");
+const cors = require("cors");
+const { predictJEE } = require("./predictor");
 
-\f0\fs24 \cf0 const express = require("express");\
-const cors = require("cors");\
-const \{ predictJEE \} = require("./predictor");\
-\
-const app = express();\
-app.use(cors());\
-app.use(express.json());\
-\
-app.post("/predict", (req, res) => \{\
-  const \{ marks \} = req.body;\
-  const result = predictJEE(marks);\
-  res.json(result);\
-\});\
-\
-module.exports = app;\
-}
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+// Health check (VERY IMPORTANT)
+app.get("/", (req, res) => {
+  res.json({ status: "JEE API is running" });
+});
+
+app.post("/predict", (req, res) => {
+  try {
+    const { marks } = req.body;
+
+    if (marks === undefined) {
+      return res.status(400).json({ error: "Marks are required" });
+    }
+
+    const result = predictJEE(Number(marks));
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: "Internal error", details: err.message });
+  }
+});
+
+// THIS is the key line for Vercel
+module.exports = app;
